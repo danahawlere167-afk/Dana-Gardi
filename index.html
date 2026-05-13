@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ku">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>LAFA HOUSE - ناوەندی تەواوی خانووەکان</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: radial-gradient(circle at 0% 0%, #0b1120, #030712); color: #f1f5f9; min-height: 100vh; overflow-x: hidden; }
+
+    /* Login Screen */
+    #login { height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(145deg, rgba(0,0,0,0.75), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1600'); background-size: cover; transition: 0.3s; }
+    .login-box { background: rgba(15,25,45,0.75); backdrop-filter: blur(18px); padding: 40px 35px; border-radius: 56px; border: 1px solid rgba(255,255,255,0.2); text-align: center; width: 90%; max-width: 440px; }
+    .login-box h1 { font-size: 2.2rem; background: linear-gradient(135deg, #FFD166, #38bdf8, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 15px; }
+    .login-box input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 48px; background: #1e293b; border: none; color: white; }
+    .login-box button { background: linear-gradient(95deg, #2563eb, #06b6d4); border: none; padding: 12px 20px; border-radius: 40px; font-weight: bold; color: white; cursor: pointer; margin: 6px; transition: 0.2s; }
+    .login-box button:hover { transform: scale(1.02); }
+    #app { display: none; }
+
+    /* Header */
+    header { background: rgba(15,23,42,0.95); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #334155; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; flex-wrap: wrap; gap: 10px; }
+    .logo { font-size: 1.3rem; font-weight: 800; background: linear-gradient(115deg, #38bdf8, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .menu-icon { font-size: 1.6rem; cursor: pointer; background: rgba(255,255,255,0.1); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .user-info { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.4); padding: 5px 15px; border-radius: 40px; }
+    .favorites-badge { background: #f97316; padding: 5px 12px; border-radius: 30px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
+
+    /* Navigation Drawer */
+    .drawer-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; display: none; }
+    .drawer-overlay.open { display: block; }
+    .navigation-drawer { position: fixed; top: 0; right: -280px; width: 280px; height: 100%; background: linear-gradient(180deg, #0f172a, #0a0f1a); z-index: 1001; transition: right 0.3s ease; box-shadow: -5px 0 25px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+    .navigation-drawer.open { right: 0; }
+    .drawer-header { padding: 25px 20px; border-bottom: 1px solid #334155; text-align: center; }
+    .drawer-avatar { width: 70px; height: 70px; background: linear-gradient(95deg, #f97316, #db2777); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; font-size: 2rem; cursor: pointer; }
+    .drawer-menu { flex: 1; padding: 15px 0; overflow-y: auto; }
+    .drawer-item { display: flex; align-items: center; gap: 15px; padding: 12px 24px; cursor: pointer; transition: 0.2s; color: #cbd5e1; border-left: 3px solid transparent; }
+    .drawer-item:hover { background: rgba(59,130,246,0.2); color: #38bdf8; }
+    .drawer-item.active { background: rgba(59,130,246,0.3); border-left-color: #3b82f6; color: white; }
+    .drawer-footer { padding: 20px; border-top: 1px solid #334155; }
+
+    /* Pages */
+    .page { display: none; animation: fadeIn 0.3s ease; padding-bottom: 20px; }
+    .page.active-page { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Filters */
+    .filters-section { padding: 16px 20px; background: rgba(0,0,0,0.3); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .filters-section input, .filters-section select { background: #1e293b; border: none; padding: 10px 16px; border-radius: 40px; color: white; flex: 1; min-width: 120px; }
+    .price-range { background: #1e293b; padding: 6px 16px; border-radius: 40px; display: flex; align-items: center; gap: 10px; }
+    .advanced-filters { display: none; padding: 16px 20px; background: rgba(0,0,0,0.4); flex-wrap: wrap; gap: 12px; }
+    .advanced-filters.show { display: flex; }
+    .filter-group { background: #1e293b; border-radius: 40px; padding: 8px 16px; display: flex; align-items: center; gap: 10px; }
+    .toggle-filters { background: #334155; border: none; padding: 8px 16px; border-radius: 40px; color: white; cursor: pointer; font-size: 0.8rem; }
+    .tabs { display: flex; gap: 12px; padding: 12px 20px; background: #0f172a; flex-wrap: wrap; }
+    .tab { flex: 1; text-align: center; background: #334155; padding: 10px; border-radius: 40px; font-weight: bold; cursor: pointer; min-width: 100px; }
+    .tab.active { background: linear-gradient(95deg, #3b82f6, #8b5cf6); }
+
+    /* Cards */
+    .card-grid { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 20px; max-height: calc(100vh - 420px); overflow-y: auto; }
+    .card { background: linear-gradient(145deg, #1e293b, #0f172a); border-radius: 24px; overflow: hidden; border: 1px solid #334155; transition: 0.25s; cursor: pointer; position: relative; }
+    .card:hover { transform: translateY(-5px); border-color: #f97316; }
+    .card img { width: 100%; height: 180px; object-fit: cover; }
+    .featured-badge { position: absolute; top: 10px; left: 10px; background: linear-gradient(95deg, #f97316, #db2777); padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; z-index: 1; }
+    .card-body { padding: 14px; }
+    .price-tag { font-size: 1.2rem; font-weight: bold; color: #4ade80; }
+    .rating-stars { display: flex; gap: 3px; margin-top: 8px; color: #fbbf24; font-size: 0.8rem; }
+    .card-actions { display: flex; gap: 8px; padding: 0 14px 14px; }
+    .card-actions button { flex: 1; background: linear-gradient(95deg, #f97316, #db2777); border: none; padding: 8px; border-radius: 40px; font-weight: bold; color: white; cursor: pointer; }
+    .share-btn { background: #3b82f6 !important; }
+
+    /* Modal */
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.96); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 1100; }
+    .modal-card { background: #0f172a; border-radius: 40px; width: 90%; max-width: 550px; padding: 24px; border: 1px solid #f97316; max-height: 85vh; overflow-y: auto; }
+    .modal-card input, .modal-card select, .modal-card textarea { width: 100%; margin: 8px 0; padding: 10px; background: #1e293b; border: none; border-radius: 30px; color: white; }
+    .upload-area { border: 2px dashed #f97316; border-radius: 20px; padding: 15px; text-align: center; margin: 10px 0; cursor: pointer; }
+    .btn-save { background: #3b82f6; width: 100%; padding: 10px; border-radius: 40px; font-weight: bold; margin-top: 12px; border: none; color: white; cursor: pointer; }
+    .btn-cancel { background: #ef4444; margin-top: 8px; }
+    .gallery-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* Admin & Stats */
+    .stat-card { background: #1e293b; border-radius: 20px; padding: 15px; text-align: center; flex: 1; min-width: 100px; }
+    .admin-section { background: #1e293b; border-radius: 24px; padding: 18px; margin-bottom: 20px; }
+    #map { height: 400px; border-radius: 20px; margin: 15px 0; }
+    .compare-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 15px; }
+
+    /* Chatbot */
+    .chatbot-container { position: fixed; bottom: 20px; right: 20px; z-index: 200; }
+    .chatbot-toggle { background: linear-gradient(95deg, #f97316, #db2777); width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+    .chatbot-window { position: absolute; bottom: 70px; right: 0; width: 320px; height: 480px; background: #1e293b; border-radius: 24px; display: none; flex-direction: column; border: 1px solid #f97316; overflow: hidden; }
+    .chatbot-window.open { display: flex; }
+    .chatbot-header { background: linear-gradient(95deg, #f97316, #db2777); padding: 12px; text-align: center; font-size: 0.9rem; }
+    .chatbot-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #0f172a; font-size: 0.85rem; }
+    .bot-message { background: #334155; padding: 8px 12px; border-radius: 18px; border-bottom-left-radius: 5px; max-width: 85%; align-self: flex-start; }
+    .user-message { background: #3b82f6; padding: 8px 12px; border-radius: 18px; border-bottom-right-radius: 5px; max-width: 85%; align-self: flex-end; }
+    .quick-buttons { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; background: #1e293b; border-top: 1px solid #334155; }
+    .quick-btn { background: #334155; border: none; padding: 6px 12px; border-radius: 20px; color: white; font-size: 0.7rem; cursor: pointer; }
+    .chatbot-input { display: flex; padding: 10px; background: #1e293b; }
+    .chatbot-input input { flex: 1; padding: 10px; border-radius: 25px; background: #0f172a; border: none; color: white; }
+    .chatbot-input button { background: #f97316; border: none; width: 38px; height: 38px; border-radius: 50%; margin-left: 8px; cursor: pointer; }
+
+    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #10b981; padding: 8px 18px; border-radius: 50px; z-index: 3000; font-weight: bold; font-size: 0.85rem; animation: fadeUp 0.2s; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    @media (min-width: 640px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .card-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 500px) { .chatbot-window { width: 290px; right: -10px; } .quick-buttons { gap: 4px; } .quick-btn { font-size: 0.65rem; padding: 4px 8px; } }
+  </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login">
+  <div class="login-box">
+    <h1><i class="fas fa-home"></i> LAFA HOUSE</h1>
+    <p style="margin-bottom: 15px;">✨ فرۆشتن، کرێ، نەخشە و ئامار ✨</p>
+    <div id="loginForm">
+      <input type="email" id="loginEmail" placeholder="ئیمەیڵ" value="admin@lafa.com">
+      <input type="password" id="loginPassword" placeholder="تێپەڕەوشە" value="admin123">
+      <button onclick="loginUser()"><i class="fas fa-sign-in-alt"></i> چوونە ژوورەوە</button>
+      <button onclick="showRegisterPanel()"><i class="fas fa-user-plus"></i> تۆمارکردن</button>
+      <button onclick="enterAsGuest()"><i class="fas fa-user-friends"></i> میوان</button>
+    </div>
+    <div id="registerForm" style="display:none">
+      <input type="text" id="regName" placeholder="ناوی تەواو">
+      <input type="email" id="regEmail" placeholder="ئیمەیڵ">
+      <input type="password" id="regPassword" placeholder="تێپەڕەوشە">
+      <input type="tel" id="regPhone" placeholder="ژمارەی تەلەفۆن">
+      <button onclick="registerNewUser()"><i class="fas fa-check-circle"></i> تۆمارکردن</button>
+      <button onclick="showLoginPanel()"><i class="fas fa-arrow-left"></i> گەڕانەوە</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <header>
+    <div class="header-row">
+      <div class="logo" onclick="changePage('home')"><i class="fas fa-building"></i> LAFA HOUSE</div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="user-info">
+          <i class="fas fa-user-circle"></i> <span id="userNameSpan">میوان</span>
+          <div class="favorites-badge" onclick="showFavoritesList()"><i class="fas fa-heart"></i> <span id="favoritesCount">0</span></div>
+        </div>
+        <div class="menu-icon" onclick="toggleDrawer()"><i class="fas fa-bars"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Drawer -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+  <div class="navigation-drawer" id="navigationDrawer">
+    <div class="drawer-header">
+      <div class="drawer-avatar" onclick="viewProfile()"><i class="fas fa-user"></i></div>
+      <h3 id="drawerName">میوان</h3>
+      <p style="font-size:0.7rem; color:#94a3b8;" id="drawerEmail">guest@lafa.com</p>
+      <p style="font-size:0.7rem; margin-top:5px;" id="drawerRole"></p>
+    </div>
+    <div class="drawer-menu">
+      <div class="drawer-item" data-page="home" onclick="selectDrawerPage(this)"><i class="fas fa-home"></i> <span>خانووەکان</span></div>
+      <div class="drawer-item" data-page="addHouse" onclick="selectDrawerPage(this)"><i class="fas fa-plus-circle"></i> <span>زیادکردن</span></div>
+      <div class="drawer-item" data-page="compare" onclick="selectDrawerPage(this)"><i class="fas fa-balance-scale"></i> <span>بەراورد</span></div>
+      <div class="drawer-item" data-page="map" onclick="selectDrawerPage(this)"><i class="fas fa-map"></i> <span>نەخشە</span></div>
+      <div class="drawer-item" data-page="stats" onclick="selectDrawerPage(this)"><i class="fas fa-chart-line"></i> <span>ئامار</span></div>
+      <div class="drawer-item admin-only" id="drawerAdminItem" data-page="admin" onclick="selectDrawerPage(this)" style="display:none;"><i class="fas fa-crown"></i> <span>ئەدمین</span></div>
+    </div>
+    <div class="drawer-footer">
+      <div class="drawer-item" onclick="logoutUser()"><i class="fas fa-sign-out-alt"></i> <span>دەرچوون</span></div>
+    </div>
+  </div>
+
+  <!-- Home Page -->
+  <div id="homePage" class="page active-page">
+    <div class="filters-section">
+      <input type="text" id="searchBox" placeholder="🔍 گەڕان بە ناوی شار...">
+      <select id="citySelect"><option value="all">📍 هەموو شارەکان</option><option>هەولێر</option><option>سلێمانی</option><option>دهۆک</option><option>کەرکوک</option></select>
+      <div class="price-range"><span>💰 نرخ</span><input type="range" id="priceSlider" min="0" max="500000" value="500000"><span id="priceValue">500k$</span></div>
+      <button class="toggle-filters" onclick="toggleAdvancedFilters()"><i class="fas fa-sliders-h"></i> فلتەری پێشکەوتوو</button>
+    </div>
+    <div class="advanced-filters" id="advancedFilters">
+      <div class="filter-group"><i class="fas fa-bed"></i><select id="roomsFilter"><option value="0">هەموو ژوورەکان</option><option value="1">1+ ژوور</option><option value="2">2+ ژوور</option><option value="3">3+ ژوور</option><option value="4">4+ ژوور</option></select></div>
+      <div class="filter-group"><i class="fas fa-ruler-combined"></i><select id="areaFilter"><option value="0">هەموو ڕووبەر</option><option value="100">100+ م²</option><option value="150">150+ م²</option><option value="200">200+ م²</option></select></div>
+      <select id="sortSelect" class="filter-group"><option value="default">📊 ڕیزکردن</option><option value="price_asc">💰 نرخ: هەرزان بۆ گران</option><option value="price_desc">💰 نرخ: گران بۆ هەرزان</option><option value="area_desc">📐 ڕووبەر: گەورە بۆ بچووک</option><option value="likes_desc">❤️ پۆپولارترین</option><option value="newest">🆕 نوێترین</option></select>
+    </div>
+    <div class="tabs"><div class="tab active" data-type="sale">🏠 فرۆشتن</div><div class="tab" data-type="rent">🔑 کرێ</div><div class="tab" data-type="featured">⭐ پێشنیارکراو</div></div>
+    <div id="housesContainer" class="card-grid"></div>
+  </div>
+
+  <!-- Add House Page -->
+  <div id="addHousePage" class="page"><div style="padding:20px; max-width:550px; margin:0 auto;"><div class="admin-section"><h3><i class="fas fa-plus-circle"></i> زیادکردنی خانووی نوێ</h3>
+    <input type="text" id="houseLocation" placeholder="ناوی شوێن"><input type="number" id="housePrice" placeholder="نرخ"><select id="houseCity"><option>هەولێر</option><option>سلێمانی</option><option>دهۆک</option><option>کەرکوک</option></select>
+    <select id="houseType"><option value="sale">فرۆشتن</option><option value="rent">کرێ</option></select>
+    <input type="number" id="houseRooms" placeholder="ژمارەی ژوورەکان"><input type="number" id="houseArea" placeholder="ڕووبەر (م²)">
+    <input type="text" id="housePhone" placeholder="ژمارەی تەلەفۆن"><textarea id="houseDesc" rows="2" placeholder="وردەکاری..."></textarea>
+    <div class="upload-area" onclick="document.getElementById('houseImage').click()"><i class="fas fa-camera"></i> وێنەی سەرەکی</div>
+    <input type="file" id="houseImage" accept="image/*" style="display:none" onchange="previewHouseImage(this)">
+    <div id="imagePreview" class="gallery-preview"></div>
+    <button class="btn-save" id="addHouseBtn">✅ زیادکردن</button></div></div>
+  </div>
+
+  <!-- Compare Page -->
+  <div id="comparePage" class="page"><div style="padding:20px;"><h2><i class="fas fa-balance-scale"></i> بەراوردی خانووەکان</h2>
+    <div style="display:flex; gap:12px; margin:15px 0; flex-wrap:wrap;"><select id="compareHouse1" style="flex:1; padding:10px; border-radius:30px; background:#1e293b; color:white;"></select>
+    <select id="compareHouse2" style="flex:1; padding:10px; border-radius:30px; background:#1e293b; color:white;"></select>
+    <button onclick="compareTwoHouses()" style="background:#3b82f6; padding:10px 20px; border-radius:30px; border:none; color:white;">بەراورد</button></div>
+    <div id="compareResult" class="compare-result"></div></div>
+  </div>
+
+  <!-- Map Page -->
+  <div id="mapPage" class="page"><div style="padding:20px;"><h2><i class="fas fa-map"></i> شوێنی خانووەکان لەسەر نەخشە</h2><div id="mapContainer"></div></div></div>
+
+  <!-- Stats Page -->
+  <div id="statsPage" class="page"><div style="padding:20px;"><h2><i class="fas fa-chart-line"></i> ئامارەکان</h2>
+    <div style="display:flex; gap:12px; margin:15px 0; flex-wrap:wrap;"><div class="stat-card"><h3 id="totalHouses">0</h3><p>کۆی خانووەکان</p></div>
+    <div class="stat-card"><h3 id="totalSales">0</h3><p>فرۆشتن</p></div><div class="stat-card"><h3 id="totalRents">0</h3><p>کرێ</p></div>
+    <div class="stat-card"><h3 id="totalLikes">0</h3><p>کۆی لایک</p></div></div>
+    <canvas id="likesChart" style="max-height:250px; background:#1e293b; border-radius:20px; padding:15px;"></canvas>
+    <canvas id="priceChart" style="max-height:250px; background:#1e293b; border-radius:20px; padding:15px; margin-top:20px;"></canvas></div>
+  </div>
+
+  <!-- Admin Page -->
+  <div id="adminPage" class="page"><div style="padding:20px;"><div class="admin-section"><h3><i class="fas fa-image"></i> گۆڕینی وێنەی باکگراوند</h3>
+    <div class="upload-area" onclick="document.getElementById('bgUpload').click()"><i class="fas fa-cloud-upload-alt"></i> وێنە هەڵبژێرە</div>
+    <input type="file" id="bgUpload" accept="image/*" style="display:none" onchange="previewBackground(this)">
+    <img id="bgPreviewImg" style="width:100%; max-height:120px; object-fit:cover; border-radius:16px; margin:10px 0; display:none;">
+    <button class="btn-save" id="saveBgBtn" style="display:none" onclick="saveBackgroundImage()">پاشەکەوت</button>
+    <button class="btn-save btn-cancel" onclick="resetBackgroundImage()">گەڕانەوە</button></div>
+    <div class="admin-section"><h3><i class="fas fa-database"></i> بەڕێوەبردنی خانووەکان</h3><div id="adminHousesList" style="overflow-x:auto;"></div></div></div>
+  </div>
+
+  <!-- Chatbot -->
+  <div class="chatbot-container"><div class="chatbot-toggle" onclick="toggleChatbotWindow()"><i class="fas fa-robot"></i></div>
+    <div class="chatbot-window" id="chatbotWindow"><div class="chatbot-header">🤖 LAFA SMART BOT</div>
+    <div class="chatbot-messages" id="chatMessages"><div class="bot-message">✨ سڵاو! من یاریدەری LAFA HOUSE م. چۆن یارمەتیت بدەم؟</div></div>
+    <div class="quick-buttons"><button class="quick-btn" onclick="sendQuickMsg('نرخی خانووەکان چەندە؟')">💰 نرخ</button><button class="quick-btn" onclick="sendQuickMsg('چۆن خانوو بکڕم؟')">🏠 کڕین</button>
+    <button class="quick-btn" onclick="sendQuickMsg('ئایا خانووی کرێ هەیە؟')">🔑 کرێ</button><button class="quick-btn" onclick="sendQuickMsg('پەیوەندی بە ئێوەوە')">📞 پەیوەندی</button></div>
+    <div class="chatbot-input"><input type="text" id="chatInput" placeholder="پرسیارەکەت بنووسە..."><button onclick="sendChatMsg()"><i class="fas fa-paper-plane"></i></button></div></div>
+  </div>
+</div>
+
+<script>
+// ========== DATA ==========
+let allUsers = [
+  { id: 1, name: "ئەدمین", email: "admin@lafa.com", password: "admin123", phone: "0750 123 4567", role: "admin", favorites: [] }
+];
+let allHouses = [
+  { id: 1, type: "sale", location: "هەولێر - عەنکاوە", price: 120000, city: "هەولێر", img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600", phone: "0750 123 4567", rooms: 4, area: 250, likes: 5, rating: 4.5, lat: 36.1911, lng: 44.0094, featured: true, date: "2024-01-15" },
+  { id: 2, type: "sale", location: "سلێمانی - چوارقوڕنە", price: 98000, city: "سلێمانی", img: "https://images.unsplash.com/photo-1600596542815-14ad4c9cb4c4?w=600", phone: "0770 234 5678", rooms: 3, area: 200, likes: 3, rating: 4.0, lat: 35.5575, lng: 45.4358, featured: false, date: "2024-01-20" },
+  { id: 3, type: "rent", location: "هەولێر - بریاری", price: 450, city: "هەولێر", img: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600", phone: "0750 987 6543", rooms: 2, area: 110, likes: 7, rating: 4.8, lat: 36.2133, lng: 44.0231, featured: true, date: "2024-01-10" }
+];
+let currentUser = null;
+let currentTab = "sale";
+let currentPage = "home";
+let maxPrice = 500000;
+let selectedImage = null;
+let mapRef = null;
+let likesChart = null;
+let priceChart = null;
+let nextHouseId = 4;
+
+// ========== SAVE/LOAD ==========
+function saveAllData() { localStorage.setItem("lafa_users", JSON.stringify(allUsers)); localStorage.setItem("lafa_houses", JSON.stringify(allHouses)); }
+function loadAllData() { let u = localStorage.getItem("lafa_users"); let h = localStorage.getItem("lafa_houses"); if(u) allUsers = JSON.parse(u); if(h) allHouses = JSON.parse(h); }
+
+// ========== TOAST ==========
+function showToastMessage(msg, isError = false) {
+  let toast = document.createElement("div"); toast.className = "toast"; toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-triangle' : 'fa-check-circle'}"></i> ${msg}`;
+  if(isError) toast.style.background = "#dc2626"; document.body.appendChild(toast); setTimeout(() => toast.remove(), 2500);
+}
+
+// ========== LOGIN / REGISTER ==========
+function showRegisterPanel() { document.getElementById("loginForm").style.display = "none"; document.getElementById("registerForm").style.display = "block"; }
+function showLoginPanel() { document.getElementById("registerForm").style.display = "none"; document.getElementById("loginForm").style.display = "block"; }
+function registerNewUser() {
+  let name = document.getElementById("regName").value, email = document.getElementById("regEmail").value, pass = document.getElementById("regPassword").value, phone = document.getElementById("regPhone").value;
+  if(!name || !email || !pass) { showToastMessage("تکایە هەموو خانەکان پڕ بکەرەوە", true); return; }
+  if(allUsers.find(u => u.email === email)) { showToastMessage("ئیمەیڵەکە پێشتر تۆمار کراوە", true); return; }
+  let newUser = { id: allUsers.length + 1, name, email, password: pass, phone: phone || "0750 000 0000", role: "user", favorites: [] };
+  allUsers.push(newUser); saveAllData(); showToastMessage("✅ تۆمارکردن سەرکەوتوو بوو! تکایە بچۆرە ژوورەوە"); showLoginPanel();
+}
+function loginUser() {
+  let email = document.getElementById("loginEmail").value, pass = document.getElementById("loginPassword").value;
+  let user = allUsers.find(u => u.email === email && u.password === pass);
+  if(!user) { showToastMessage("ئیمەیڵ یان تێپەڕەوشە هەڵەیە", true); return; }
+  currentUser = user;
+  document.getElementById("login").style.display = "none"; document.getElementById("app").style.display = "block";
+  document.getElementById("userNameSpan").innerHTML = user.role === "admin" ? "<i class='fas fa-crown'></i> ئەدمین" : user.name;
+  document.getElementById("drawerName").innerText = user.name; document.getElementById("drawerEmail").innerText = user.email;
+  document.getElementById("favoritesCount").innerText = user.favorites?.length || 0;
+  if(user.role === "admin") document.getElementById("drawerAdminItem").style.display = "flex";
+  else document.getElementById("drawerAdminItem").style.display = "none";
+  loadAllData(); renderAllHouses(); updateStatistics(); changePageTo("home"); showToastMessage(`بەخێربێیت ${user.name}!`);
+}
+function enterAsGuest() {
+  currentUser = null;
+  document.getElementById("login").style.display = "none"; document.getElementById("app").style.display = "block";
+  document.getElementById("userNameSpan").innerText = "میوان"; document.getElementById("drawerName").innerText = "میوان";
+  document.getElementById("drawerEmail").innerText = "guest@lafa.com"; document.getElementById("drawerAdminItem").style.display = "none";
+  document.getElementById("favoritesCount").innerText = "0"; loadAllData(); renderAllHouses(); updateStatistics(); changePageTo("home");
+  showToastMessage("👤 بەخێربێیت وەک میوان");
+}
+function logoutUser() { currentUser = null; document.getElementById("app").style.display = "none"; document.getElementById("login").style.display = "flex"; showLoginPanel(); showToastMessage("سەرکەوتوو دەرچویت"); }
+function viewProfile() { if(currentUser) showToastMessage(`📋 ${currentUser.name}\n📞 ${currentUser.phone}\n✉️ ${currentUser.email}`); else showToastMessage("تکایە یەکەمجار بچۆرە ژوورەوە", true); }
+
+// ========== FAVORITES ==========
+function addToFavorites(houseId) {
+  if(!currentUser) { showToastMessage("تکایە یەکەمجار بچۆرە ژوورەوە", true); return; }
+  if(!currentUser.favorites) currentUser.favorites = [];
+  if(currentUser.favorites.includes(houseId)) currentUser.favorites = currentUser.favorites.filter(f => f !== houseId);
+  else currentUser.favorites.push(houseId);
+  saveAllData(); document.getElementById("favoritesCount").innerText = currentUser.favorites.length;
+  showToastMessage(currentUser.favorites.includes(houseId) ? "✅ زیاد کرا بۆ دڵخوازەکان" : "❌ لابرا لە دڵخوازەکان");
+  renderAllHouses();
+}
+function showFavoritesList() {
+  if(!currentUser || !currentUser.favorites?.length) { showToastMessage("هیچ خانوویەکت بۆ دڵخوازەکان زیاد نەکردووە", true); return; }
+  let favHouses = allHouses.filter(h => currentUser.favorites.includes(h.id));
+  let modal = document.createElement('div'); modal.className = 'modal';
+  modal.innerHTML = `<div class="modal-card"><h3>❤️ دڵخوازەکان (${favHouses.length})</h3>${favHouses.map(h => `<p>📍 ${h.location} - ${h.price}$</p>`).join('')}<button class="btn-save" onclick="this.closest('.modal').remove()">داخستن</button></div>`;
+  document.body.appendChild(modal);
+}
+
+// ========== RENDER HOUSES ==========
+function getFilteredHouses() {
+  let filtered = allHouses.filter(h => h.type === currentTab && h.price <= maxPrice);
+  let city = document.getElementById("citySelect").value;
+  if(city !== "all") filtered = filtered.filter(h => h.city === city);
+  let search = document.getElementById("searchBox").value.toLowerCase();
+  if(search) filtered = filtered.filter(h => h.location.toLowerCase().includes(search));
+  let rooms = parseInt(document.getElementById("roomsFilter").value);
+  if(rooms > 0) filtered = filtered.filter(h => h.rooms >= rooms);
+  let area = parseInt(document.getElementById("areaFilter").value);
+  if(area > 0) filtered = filtered.filter(h => h.area >= area);
+  if(currentTab === "featured") filtered = allHouses.filter(h => h.featured === true);
+  let sort = document.getElementById("sortSelect").value;
+  if(sort === "price_asc") filtered.sort((a,b) => a.price - b.price);
+  else if(sort === "price_desc") filtered.sort((a,b) => b.price - a.price);
+  else if(sort === "area_desc") filtered.sort((a,b) => b.area - a.area);
+  else if(sort === "likes_desc") filtered.sort((a,b) => b.likes - a.likes);
+  else if(sort === "newest") filtered.sort((a,b) => new Date(b.date) - new Date(a.date));
+  return filtered;
+}
+function renderAllHouses() {
+  let container = document.getElementById("housesContainer");
+  let filtered = getFilteredHouses();
+  if(!filtered.length) { container.innerHTML = "<div style='text-align:center;padding:40px;'>⚠️ هیچ خانوویەک نەدۆزرایەوە</div>"; return; }
+  container.innerHTML = filtered.map(house => `
+    <div class="card" data-id="${house.id}">
+      ${house.featured ? '<div class="featured-badge">⭐ پێشنیارکراو</div>' : ''}
+      <img src="${house.img}" onerror="this.src='https://placehold.co/600x400/1e293b/white?text=LAFA'">
+      <div class="card-body">
+        <p><i class="fas fa-map-marker-alt"></i> ${house.location}</p>
+        <p class="price-tag">💰 ${house.price.toLocaleString()}$</p>
+        <p><i class="fas fa-bed"></i> ${house.rooms} ژوور | 📐 ${house.area} م²</p>
+        <div class="rating-stars">${'★'.repeat(Math.floor(house.rating))}${'☆'.repeat(5 - Math.floor(house.rating))}</div>
+      </div>
+      <div class="card-actions">
+        <button class="like-house"><i class="fas fa-heart"></i> Like (${house.likes})</button>
+        <button class="share-btn" onclick="shareHouseInfo(${house.id})"><i class="fas fa-share-alt"></i> هاوبەش</button>
+      </div>
+    </div>
+  `).join('');
+  document.querySelectorAll('.card').forEach(card => {
+    let id = parseInt(card.dataset.id);
+    card.addEventListener('click', (e) => { if(!e.target.closest('button')) showHouseDetails(id); });
+    card.querySelector('.like-house')?.addEventListener('click', (e) => { e.stopPropagation(); likeHouse(id); });
+  });
+}
+function likeHouse(id) { let h = allHouses.find(h => h.id === id); if(h) { h.likes++; saveAllData(); renderAllHouses(); updateStatistics(); showToastMessage(`❤️ ${h.location} لایک کرا`); } }
+function shareHouseInfo(id) { let h = allHouses.find(h => h.id === id); if(h && navigator.share) navigator.share({ title: h.location, text: `${h.location} - نرخ: ${h.price}$` }); else showToastMessage("کۆپی کرد: " + h.location); }
+function showHouseDetails(id) {
+  let h = allHouses.find(h => h.id === id); if(!h) return;
+  let isFav = currentUser?.favorites?.includes(id) || false;
+  let modal = document.createElement('div'); modal.className = 'modal';
+  modal.innerHTML = `<div class="modal-card"><h3 style="color:#f97316">${h.location}</h3><img src="${h.img}" style="width:100%; border-radius:20px; margin:10px 0;"><p><strong>💰 نرخ:</strong> ${h.price}$</p><p><strong>🛏️ ژوور:</strong> ${h.rooms}</p><p><strong>📐 ڕووبەر:</strong> ${h.area} م²</p><p><strong>📞 پەیوەندی:</strong> ${h.phone}</p><div class="rating-stars" style="justify-content:center;">${'★'.repeat(Math.floor(h.rating))}${'☆'.repeat(5 - Math.floor(h.rating))}</div>${currentUser ? `<button class="btn-save" onclick="addToFavorites(${h.id}); this.closest('.modal').remove()">${isFav ? '❌ لابردن لە دڵخوازەکان' : '❤️ زیادکردن بۆ دڵخوازەکان'}</button>` : ''}<button class="btn-save btn-cancel" onclick="this.closest('.modal').remove()">داخستن</button></div>`;
+  document.body.appendChild(modal);
+}
+
+// ========== ADD HOUSE ==========
+function previewHouseImage(input) { if(input.files[0]){ let r=new FileReader(); r.onload=e=>{ selectedImage=e.target.result; document.getElementById("imagePreview").innerHTML=`<img src="${e.target.result}" style="width:80px; height:80px; object-fit:cover; border-radius:12px; border:2px solid #f97316">`; }; r.readAsDataURL(input.files[0]); } }
+document.getElementById("addHouseBtn")?.addEventListener("click", () => {
+  let loc = document.getElementById("houseLocation").value, price = parseFloat(document.getElementById("housePrice").value), city = document.getElementById("houseCity").value, type = document.getElementById("houseType").value, rooms = parseInt(document.getElementById("houseRooms").value)||3, area = parseInt(document.getElementById("houseArea").value)||150, phone = document.getElementById("housePhone").value||"0750 000 0000";
+  if(!loc || isNaN(price)) { showToastMessage("تکایە ناو و نرخ دیاری بکە", true); return; }
+  let lat = city==="هەولێر"?36.1911: city==="سلێمانی"?35.5575: city==="دهۆک"?36.8667:35.4667, lng = city==="هەولێر"?44.0094: city==="سلێمانی"?45.4358: city==="دهۆک"?42.9833:44.3167;
+  let newHouse = { id: nextHouseId++, type, location: loc, price, city, img: selectedImage || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600", phone, rooms, area, likes: 0, rating: 4, lat, lng, featured: false, date: new Date().toISOString().split('T')[0] };
+  allHouses.push(newHouse); saveAllData(); renderAllHouses(); updateStatistics(); showToastMessage(`✅ ${loc} زیاد کرا!`); if(currentPage==="map") initMap(); if(currentUser?.role==="admin") renderAdminPanel();
+  document.getElementById("houseLocation").value = ""; document.getElementById("housePrice").value = ""; document.getElementById("imagePreview").innerHTML = ""; selectedImage = null;
+});
+
+// ========== COMPARE ==========
+function compareTwoHouses() {
+  let id1 = parseInt(document.getElementById("compareHouse1").value), id2 = parseInt(document.getElementById("compareHouse2").value);
+  let h1 = allHouses.find(h => h.id === id1), h2 = allHouses.find(h => h.id === id2);
+  if(h1 && h2) document.getElementById("compareResult").innerHTML = `<div style="background:#1e293b; border-radius:16px; padding:15px"><h3>${h1.location}</h3><p>💰 ${h1.price}$</p><p>🛏️ ${h1.rooms} ژوور</p><p>📐 ${h1.area} م²</p><p>❤️ ${h1.likes}</p></div><div style="background:#1e293b; border-radius:16px; padding:15px"><h3>${h2.location}</h3><p>💰 ${h2.price}$</p><p>🛏️ ${h2.rooms} ژوور</p><p>📐 ${h2.area} م²</p><p>❤️ ${h2.likes}</p></div>`;
+}
+
+// ========== MAP ==========
+function initMap() { if(mapRef) mapRef.remove(); mapRef = L.map('mapContainer').setView([36.1911, 44.0094], 8); L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap' }).addTo(mapRef); allHouses.forEach(house => { L.marker([house.lat, house.lng]).addTo(mapRef).bindPopup(`<b>${house.location}</b><br>💰 ${house.price}$`); }); }
+
+// ========== STATS ==========
+function updateStatistics() {
+  document.getElementById("totalHouses").innerText = allHouses.length;
+  document.getElementById("totalSales").innerText = allHouses.filter(h => h.type === "sale").length;
+  document.getElementById("totalRents").innerText = allHouses.filter(h => h.type === "rent").length;
+  document.getElementById("totalLikes").innerText = allHouses.reduce((a,b) => a + b.likes, 0);
+  if(likesChart) likesChart.destroy(); if(priceChart) priceChart.destroy();
+  let ctx1 = document.getElementById("likesChart")?.getContext('2d'); let ctx2 = document.getElementById("priceChart")?.getContext('2d');
+  if(ctx1) likesChart = new Chart(ctx1, { type: 'bar', data: { labels: allHouses.map(h => h.location.substring(0,10)), datasets: [{ label: 'لایک', data: allHouses.map(h => h.likes), backgroundColor: '#f97316' }] } });
+  if(ctx2) priceChart = new Chart(ctx2, { type: 'line', data: { labels: allHouses.map(h => h.location.substring(0,10)), datasets: [{ label: 'نرخ ($)', data: allHouses.map(h => h.price), borderColor: '#4ade80', fill: false }] } });
+}
+
+// ========== ADMIN PANEL ==========
+function renderAdminPanel() {
+  let adminList = document.getElementById("adminHousesList");
+  adminList.innerHTML = `<table style="width:100%"><thead><tr><th>ناو</th><th>نرخ</th><th>جۆر</th><th>کردار</th></tr></thead><tbody>${allHouses.map(h => `<tr><td>${h.location}</td><td>${h.price}$</td><td>${h.type === "sale" ? "فرۆشتن" : "کرێ"}</td><td><button onclick="adminDeleteHouse(${h.id})" style="background:#ef4444; border:none; padding:5px 10px; border-radius:20px; color:white;">سڕینەوە</button></td></tr>`).join('')}</tbody></table>`;
+}
+function adminDeleteHouse(id) { allHouses = allHouses.filter(h => h.id !== id); saveAllData(); renderAllHouses(); updateStatistics(); if(currentPage === "admin") renderAdminPanel(); if(currentPage === "map") initMap(); showToastMessage("🏚️ خانووەکە سڕایەوە"); }
+
+// ========== BACKGROUND IMAGE ==========
+let tempBg = null;
+function previewBackground(input) { if(input.files[0]){ let r=new FileReader(); r.onload=e=>{ tempBg=e.target.result; document.getElementById("bgPreviewImg").src=tempBg; document.getElementById("bgPreviewImg").style.display="block"; document.getElementById("saveBgBtn").style.display="block"; }; r.readAsDataURL(input.files[0]); } }
+function saveBackgroundImage() { if(tempBg){ document.getElementById("login").style.background=`linear-gradient(145deg, rgba(0,0,0,0.75), rgba(0,0,0,0.85)), url('${tempBg}')`; localStorage.setItem("lafa_bg",tempBg); showToastMessage("✅ باکگراوند گۆڕدرا!"); document.getElementById("bgPreviewImg").style.display="none"; document.getElementById("saveBgBtn").style.display="none"; tempBg=null; } }
+function resetBackgroundImage() { let def="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1600"; document.getElementById("login").style.background=`linear-gradient(145deg, rgba(0,0,0,0.75), rgba(0,0,0,0.85)), url('${def}')`; localStorage.removeItem("lafa_bg"); showToastMessage("🔄 گەڕایەوە بۆ بنەڕەت"); }
+function loadBackground() { let saved=localStorage.getItem("lafa_bg"); if(saved) document.getElementById("login").style.background=`linear-gradient(145deg, rgba(0,0,0,0.75), rgba(0,0,0,0.85)), url('${saved}')`; }
+
+// ========== CHATBOT ==========
+function sendChatMsg() { let inp=document.getElementById("chatInput"), msg=inp.value.trim(); if(!msg) return; let container=document.getElementById("chatMessages"); container.innerHTML+=`<div class="user-message">${msg}</div>`; let resp=getBotAnswer(msg); setTimeout(()=>{ container.innerHTML+=`<div class="bot-message">${resp}</div>`; container.scrollTop=container.scrollHeight; },300); inp.value=""; container.scrollTop=container.scrollHeight; }
+function sendQuickMsg(q) { let container=document.getElementById("chatMessages"); container.innerHTML+=`<div class="user-message">${q}</div>`; let resp=getBotAnswer(q); setTimeout(()=>{ container.innerHTML+=`<div class="bot-message">${resp}</div>`; container.scrollTop=container.scrollHeight; },300); container.scrollTop=container.scrollHeight; }
+function getBotAnswer(msg) { let m=msg.toLowerCase(); if(m.includes("نرخ")) return `💰 نرخی خانووەکان:\n• فرۆشتن: ${allHouses.filter(h=>h.type==="sale").map(h=>`${h.location}: ${h.price}$`).join(", ")}\n• کرێ: ${allHouses.filter(h=>h.type==="rent").map(h=>`${h.location}: ${h.price}$/مانگ`).join(", ")}`;
+  if(m.includes("کرێ")) return `🔑 خانووەکانی کرێ:\n${allHouses.filter(h=>h.type==="rent").map(h=>`📍 ${h.location}: ${h.price}$/مانگ`).join("\n")}`;
+  if(m.includes("سڵاو")) return "✨ سڵاو! خۆشحالم بە بینینت. چۆن یارمەتیت بدەم؟";
+  if(m.includes("پەیوەندی")) return "📞 ژمارەی پەیوەندی: 0750 123 4567\n✉️ ئیمەیڵ: info@lafahouse.com";
+  return "🤔 ببورە، تەواوی تێنەگەیشتم. تکایە پرسیارەکەت ڕوونتر بکە.";
+}
+function toggleChatbotWindow() { document.getElementById("chatbotWindow").classList.toggle("open"); }
+function toggleAdvancedFilters() { document.getElementById("advancedFilters").classList.toggle("show"); }
+
+// ========== NAVIGATION ==========
+function toggleDrawer() { document.getElementById("navigationDrawer").classList.toggle("open"); document.getElementById("drawerOverlay").classList.toggle("open"); }
+function selectDrawerPage(item) { let page = item.getAttribute("data-page"); if(page === "admin" && currentUser?.role !== "admin") { showToastMessage("تەنها بۆ ئەدمین", true); toggleDrawer(); return; } changePageTo(page); document.querySelectorAll('.drawer-item').forEach(i => i.classList.remove('active')); item.classList.add('active'); toggleDrawer(); }
+function changePageTo(page) {
+  currentPage = page; document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page')); document.getElementById(page + 'Page').classList.add('active-page');
+  if(page === 'map') setTimeout(initMap, 100); if(page === 'stats') updateStatistics(); if(page === 'compare') { let opts = allHouses.map(h => `<option value="${h.id}">${h.location} - ${h.price}$</option>`).join(''); document.getElementById("compareHouse1").innerHTML = opts; document.getElementById("compareHouse2").innerHTML = opts; } if(page === 'admin' && currentUser?.role === "admin") renderAdminPanel();
+}
+
+// ========== EVENT LISTENERS ==========
+document.getElementById("citySelect")?.addEventListener("change", () => renderAllHouses());
+document.getElementById("searchBox")?.addEventListener("input", () => renderAllHouses());
+document.getElementById("priceSlider")?.addEventListener("input", (e) => { maxPrice = parseInt(e.target.value); document.getElementById("priceValue").innerText = maxPrice >= 1000 ? (maxPrice/1000)+"k$" : maxPrice+"$"; renderAllHouses(); });
+document.getElementById("roomsFilter")?.addEventListener("change", () => renderAllHouses());
+document.getElementById("areaFilter")?.addEventListener("change", () => renderAllHouses());
+document.getElementById("sortSelect")?.addEventListener("change", () => renderAllHouses());
+document.querySelectorAll(".tab").forEach(tab => { tab.addEventListener("click", () => { document.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); tab.classList.add("active"); currentTab = tab.getAttribute("data-type"); renderAllHouses(); }); });
+
+loadBackground();
+</script>
+</body>
+</html>
